@@ -1,0 +1,520 @@
+{
+  "340": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "flux-2-klein-9b-fp8.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "Modelo Flux.2 Klein 9B"
+    }
+  },
+  "341": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen_3_8b_fp8mixed.safetensors",
+      "type": "flux2",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "Text encoder (Qwen3 8B)"
+    }
+  },
+  "343": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    },
+    "_meta": {
+      "title": "VAE Flux.2"
+    }
+  },
+  "369": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "340",
+        0
+      ],
+      "lora_name": "KleinBase9B_TryOn.safetensors",
+      "strength_model": 0.49
+    },
+    "_meta": {
+      "title": "LoRA opcional"
+    }
+  },
+  "418": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "exemplo.png"
+    },
+    "_meta": {
+      "title": "Imagem para editar"
+    }
+  },
+  "319": {
+    "class_type": "ImageScaleToTotalPixels",
+    "inputs": {
+      "image": [
+        "418",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "megapixels": 2,
+      "resolution_steps": 1
+    },
+    "_meta": {
+      "title": "Reduzir p/ megapixels"
+    }
+  },
+  "367": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "341",
+        0
+      ],
+      "text": "Replace the outfit in Image 1 with the outfit and headwear in Image 2, preserving face, body, pose and background."
+    },
+    "_meta": {
+      "title": "Prompt de edição"
+    }
+  },
+  "365": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {
+      "conditioning": [
+        "367",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Negativo (zerado)"
+    }
+  },
+  "323:384": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "319",
+        0
+      ],
+      "vae": [
+        "343",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Codificar imagem de referência"
+    }
+  },
+  "323:383": {
+    "class_type": "ReferenceLatent",
+    "inputs": {
+      "conditioning": [
+        "367",
+        0
+      ],
+      "latent": [
+        "323:384",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Referência -> positivo"
+    }
+  },
+  "323:382": {
+    "class_type": "ReferenceLatent",
+    "inputs": {
+      "conditioning": [
+        "365",
+        0
+      ],
+      "latent": [
+        "323:384",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Referência -> negativo"
+    }
+  },
+  "366:389": {
+    "class_type": "GetImageSize",
+    "inputs": {
+      "image": [
+        "319",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Tamanho da imagem"
+    }
+  },
+  "366:387": {
+    "class_type": "EmptyFlux2LatentImage",
+    "inputs": {
+      "width": [
+        "366:389",
+        0
+      ],
+      "height": [
+        "366:389",
+        1
+      ],
+      "batch_size": 1
+    },
+    "_meta": {
+      "title": "Latente vazio"
+    }
+  },
+  "366:388": {
+    "class_type": "Flux2Scheduler",
+    "inputs": {
+      "steps": 4,
+      "width": [
+        "366:389",
+        0
+      ],
+      "height": [
+        "366:389",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "Scheduler"
+    }
+  },
+  "366:386": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 105160417193334
+    },
+    "_meta": {
+      "title": "Seed"
+    }
+  },
+  "366:385": {
+    "class_type": "CFGGuider",
+    "inputs": {
+      "model": [
+        "369",
+        0
+      ],
+      "positive": [
+        "372:393",
+        0
+      ],
+      "negative": [
+        "372:392",
+        0
+      ],
+      "cfg": 1
+    },
+    "_meta": {
+      "title": "CFG Guider"
+    }
+  },
+  "366:391": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler"
+    },
+    "_meta": {
+      "title": "Sampler"
+    }
+  },
+  "366:390": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "366:386",
+        0
+      ],
+      "guider": [
+        "366:385",
+        0
+      ],
+      "sampler": [
+        "366:391",
+        0
+      ],
+      "sigmas": [
+        "366:388",
+        0
+      ],
+      "latent_image": [
+        "366:387",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Amostragem"
+    }
+  },
+  "368": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "366:390",
+        0
+      ],
+      "vae": [
+        "343",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "VAE Decode"
+    }
+  },
+  "420:416": {
+    "class_type": "UpscaleModelLoader",
+    "inputs": {
+      "model_name": "2xLexicaRRDBNet_Sharp.pth"
+    },
+    "_meta": {
+      "title": "Modelo de upscale"
+    }
+  },
+  "420:417": {
+    "class_type": "ImageUpscaleWithModel",
+    "inputs": {
+      "upscale_model": [
+        "420:416",
+        0
+      ],
+      "image": [
+        "368",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Upscale 2x"
+    }
+  },
+  "435:423": {
+    "class_type": "GetImageSize",
+    "inputs": {
+      "image": [
+        "420:417",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Tamanho do resultado final"
+    }
+  },
+  "435:424": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "image": [
+        "418",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "width": [
+        "435:423",
+        0
+      ],
+      "height": [
+        "435:423",
+        1
+      ],
+      "crop": "disabled"
+    },
+    "_meta": {
+      "title": "Original no tamanho do resultado"
+    }
+  },
+  "435:422": {
+    "class_type": "UltralyticsDetectorProvider",
+    "inputs": {
+      "model_name": "bbox/face_yolov8m.pt"
+    },
+    "_meta": {
+      "title": "Detector de rosto"
+    }
+  },
+  "435:425": {
+    "class_type": "BboxDetectorCombined_v2",
+    "inputs": {
+      "bbox_detector": [
+        "435:422",
+        0
+      ],
+      "image": [
+        "435:424",
+        0
+      ],
+      "threshold": 0.5,
+      "dilation": -10
+    },
+    "_meta": {
+      "title": "Máscara do rosto (original)"
+    }
+  },
+  "435:428": {
+    "class_type": "SolidMask",
+    "inputs": {
+      "value": 0,
+      "width": [
+        "435:423",
+        0
+      ],
+      "height": [
+        "435:423",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "Máscara vazia"
+    }
+  },
+  "435:429": {
+    "class_type": "MaskComposite",
+    "inputs": {
+      "destination": [
+        "435:428",
+        0
+      ],
+      "source": [
+        "435:425",
+        0
+      ],
+      "x": 0,
+      "y": 120,
+      "operation": "add"
+    },
+    "_meta": {
+      "title": "Descer máscara (corta testa/tiara)"
+    }
+  },
+  "435:430": {
+    "class_type": "MaskComposite",
+    "inputs": {
+      "destination": [
+        "435:425",
+        0
+      ],
+      "source": [
+        "435:429",
+        0
+      ],
+      "x": 0,
+      "y": 0,
+      "operation": "multiply"
+    },
+    "_meta": {
+      "title": "Interseção (rosto sem a parte de cima)"
+    }
+  },
+  "435:426": {
+    "class_type": "ImpactGaussianBlurMask",
+    "inputs": {
+      "mask": [
+        "435:430",
+        0
+      ],
+      "kernel_size": 51,
+      "sigma": 20
+    },
+    "_meta": {
+      "title": "Suavizar borda"
+    }
+  },
+  "435:427": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": [
+        "420:417",
+        0
+      ],
+      "source": [
+        "435:424",
+        0
+      ],
+      "x": 0,
+      "y": 0,
+      "resize_source": false,
+      "mask": [
+        "435:426",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Colar rosto original no resultado"
+    }
+  },
+  "414": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "435:427",
+        0
+      ],
+      "filename_prefix": "flux2_edit"
+    },
+    "_meta": {
+      "title": "Salvar imagem editada"
+    }
+  },
+  "421": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "roupa.png"
+    }
+  },
+  "318": {
+    "class_type": "ImageScaleToTotalPixels",
+    "inputs": {
+      "image": [
+        "421",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "megapixels": 1,
+      "resolution_steps": 1
+    }
+  },
+  "372:394": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "318",
+        0
+      ],
+      "vae": [
+        "343",
+        0
+      ]
+    }
+  },
+  "372:393": {
+    "class_type": "ReferenceLatent",
+    "inputs": {
+      "conditioning": [
+        "323:383",
+        0
+      ],
+      "latent": [
+        "372:394",
+        0
+      ]
+    }
+  },
+  "372:392": {
+    "class_type": "ReferenceLatent",
+    "inputs": {
+      "conditioning": [
+        "323:382",
+        0
+      ],
+      "latent": [
+        "372:394",
+        0
+      ]
+    }
+  }
+}
